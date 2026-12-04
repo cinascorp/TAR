@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T∆R — The Airlines Reconstruction</title>
+<meta name="description" content="Real-time global air-traffic surveillance and quantum anomaly detection. Track every aircraft — civilian, military, drone, high-altitude — in a single browser tab.">
+<link rel="icon" href="https://raw.githubusercontent.com/cinascorp/TAR/refs/heads/main/favicon.ico" type="image/x-icon">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #000000;
+  --bg2: #04141d;
+  --panel: #071b37;
+  --panel2: #0f1d26;
+  --text: #e8f4ff;
+  --muted: #7fa9c9;
+  --border: #d4af37;
+  --accent: #00f3ff;
+  --mil: #ff2a2a;
+  --gold: #d4af37;
+  --green: #00ff88;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Background grid */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,243,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,243,255,0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+a { color: var(--accent); text-decoration: none; transition: color .2s; }
+a:hover { color: #fff; }
+
+.container {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+/* NAV */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(0,243,255,0.15);
+  padding: 0.85rem 0;
+}
+nav .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--accent);
+  text-shadow: 0 0 18px var(--accent);
+}
+.nav-links {
+  display: flex;
+  gap: 1.75rem;
+  align-items: center;
+}
+.nav-links a {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.nav-links a:hover { color: var(--accent); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.4rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+}
+.btn-primary:hover {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: 0 0 24px rgba(0,243,255,0.35);
+}
+.btn-outline {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.btn-outline:hover {
+  background: rgba(0,243,255,0.1);
+  box-shadow: 0 0 18px rgba(0,243,255,0.25);
+}
+.btn-gold {
+  background: transparent;
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.btn-gold:hover {
+  background: rgba(212,175,55,0.12);
+  box-shadow: 0 0 18px rgba(212,175,55,0.3);
+}
+
+/* HERO */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 7rem 0 5rem;
+  position: relative;
+  overflow: hidden;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(0,243,255,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-content {
+  text-align: center;
+  max-width: 820px;
+  margin: 0 auto;
+}
+.hero-badge {
+  display: inline-block;
+  padding: 0.35rem 1rem;
+  border: 1px solid rgba(0,243,255,0.4);
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: var(--accent);
+  background: rgba(0,243,255,0.06);
+  margin-bottom: 1.5rem;
+  text-transform: uppercase;
+}
+.hero h1 {
+  font-size: clamp(3.2rem, 8vw, 5.5rem);
+  font-weight: 800;
+  letter-spacing: 8px;
+  color: var(--accent);
+  text-shadow: 0 0 40px rgba(0,243,255,0.5);
+  margin-bottom: 0.5rem;
+  line-height: 1.1;
+}
+.hero .subtitle {
+  font-size: 1.35rem;
+  color: var(--muted);
+  letter-spacing: 3px;
+  margin-bottom: 1.25rem;
+  font-weight: 500;
+}
+.hero .tagline {
+  font-size: 1.15rem;
+  color: var(--text);
+  max-width: 640px;
+  margin: 0 auto 2.5rem;
+  line-height: 1.7;
+}
+.hero-cta {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 3rem;
+}
+.hero-stats {
+  display: flex;
+  justify-content: center;
+  gap: 2.5rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.stat {
+  text-align: center;
+}
+.stat .num {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+}
+.stat .label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 0.2rem;
+}
+
+/* SECTIONS */
+section {
+  padding: 5rem 0;
+  position: relative;
+  z-index: 1;
+}
+.section-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+.section-title {
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 700;
+  margin-bottom: 1rem;
+  color: #fff;
+}
+.section-desc {
+  color: var(--muted);
+  max-width: 620px;
+  font-size: 1.05rem;
+  margin-bottom: 2.5rem;
+}
+
+/* FEATURES GRID */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+.feature-card {
+  background: linear-gradient(145deg, rgba(7,27,55,0.9), rgba(15,29,38,0.9));
+  border: 1px solid rgba(0,243,255,0.12);
+  border-radius: 12px;
+  padding: 1.75rem;
+  transition: all .25s;
+}
+.feature-card:hover {
+  border-color: rgba(0,243,255,0.4);
+  box-shadow: 0 0 30px rgba(0,243,255,0.08);
+  transform: translateY(-3px);
+}
+.feature-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(0,243,255,0.1);
+  border: 1px solid rgba(0,243,255,0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+  color: var(--accent);
+}
+.feature-card h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #fff;
+}
+.feature-card p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* ANOMALY SECTION */
+.anomaly {
+  background: linear-gradient(180deg, transparent, rgba(255,42,42,0.04), transparent);
+}
+.anomaly-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+}
+.anomaly-card {
+  background: rgba(10,20,25,0.9);
+  border: 1px solid rgba(255,42,42,0.2);
+  border-radius: 10px;
+  padding: 1.5rem;
+}
+.anomaly-card .code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--mil);
+  margin-bottom: 0.6rem;
+  letter-spacing: 0.5px;
+}
+.anomaly-card h4 {
+  font-size: 1rem;
+  margin-bottom: 0.4rem;
+  color: #fff;
+}
+.anomaly-card p {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* TECH */
+.tech-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.tech-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: rgba(7,27,55,0.6);
+  border-radius: 8px;
+  border: 1px solid rgba(0,243,255,0.1);
+}
+.tech-item .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-top: 0.4rem;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px var(--accent);
+}
+.tech-item span {
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+/* CTA BANNER */
+.cta-banner {
+  background: linear-gradient(135deg, rgba(0,243,255,0.08), rgba(212,175,55,0.06));
+  border: 1px solid rgba(0,243,255,0.25);
+  border-radius: 16px;
+  padding: 3rem 2rem;
+  text-align: center;
+  margin: 2rem 0;
+}
+.cta-banner h2 {
+  font-size: 1.8rem;
+  margin-bottom: 0.75rem;
+  color: #fff;
+}
+.cta-banner p {
+  color: var(--muted);
+  margin-bottom: 1.75rem;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.cta-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* MISSION */
+.mission-box {
+  background: linear-gradient(145deg, rgba(7,27,55,0.95), rgba(15,29,38,0.95));
+  border: 1px solid rgba(212,175,55,0.25);
+  border-radius: 14px;
+  padding: 2.5rem;
+  position: relative;
+}
+.mission-box::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold), var(--accent));
+  border-radius: 14px 14px 0 0;
+}
+.mission-box p {
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.8;
+  margin-bottom: 1rem;
+}
+.mission-box p:last-child { margin-bottom: 0; }
+
+/* FOOTER */
+footer {
+  border-top: 1px solid rgba(0,243,255,0.12);
+  padding: 2.5rem 0;
+  margin-top: 2rem;
+}
+.footer-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+.footer-logo {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: var(--accent);
+}
+.footer-links {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.footer-links a {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.footer-links a:hover { color: var(--accent); }
+.footer-copy {
+  color: var(--muted);
+  font-size: 0.8rem;
+  width: 100%;
+  text-align: center;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .hero { padding: 6rem 0 3.5rem; }
+  .hero h1 { letter-spacing: 4px; }
+  .hero-stats { gap: 1.5rem; }
+  section { padding: 3.5rem 0; }
+  .cta-banner { padding: 2rem 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container">
+    <a href="#" class="logo">T∆R</a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#anomaly">T∆R-Q</a>
+      <a href="#tech">Technology</a>
+      <a href="#mission">Mission</a>
+      <a href="https://github.com/cinascorp/TAR" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://cinascorp.github.io/TAR" class="btn btn-primary" target="_blank" rel="noopener">Live Demo →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-badge">Open Source · Browser-Native · Zero Backend</div>
+      <h1>T∆R</h1>
+      <p class="subtitle">The Airlines Reconstruction</p>
+      <p class="tagline">
+        Real-time global air-traffic surveillance and quantum anomaly detection.
+        Track every aircraft on Earth — civilian, military, private, helicopter, drone, glider, and high-altitude vehicles — in a single browser tab.
+      </p>
+      <div class="hero-cta">
+        <a href="https://cinascorp.github.io/TAR" class="btn btn-primary" target="_blank" rel="noopener">
+          Launch Live Demo
+        </a>
+        <a href="https://github.com/cinascorp/TAR" class="btn btn-outline" target="_blank" rel="noopener">
+          View on GitHub
+        </a>
+        <a href="https://github.com/cinascorp/TAR/blob/main/TAR.apk" class="btn btn-gold" target="_blank" rel="noopener">
+          Android APK
+        </a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat">
+          <div class="num">20k+</div>
+          <div class="label">Simultaneous contacts</div>
+        </div>
+        <div class="stat">
+          <div class="num">~60 fps</div>
+          <div class="label">Dead-reckoning</div>
+        </div>
+        <div class="stat">
+          <div class="num">EN ⇄ FA</div>
+          <div class="label">Bilingual UI</div>
+        </div>
+        <div class="stat">
+          <div class="num">1 file</div>
+          <div class="label">Self-contained HTML</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <div class="section-label">Capabilities</div>
+    <h2 class="section-title">What T∆R sees that others hide</h2>
+    <p class="section-desc">
+      Consumer trackers filter the sky. T∆R aggregates live feeds, classifies every contact, and surfaces the aircraft that matter most in crisis and conflict.
+    </p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">✈</div>
+        <h3>Multi-feed Aggregation</h3>
+        <p>Merges FlightRadar24, adsb.lol (including military & LADD databases), and community sources. No single point of failure. Optional CORS proxy chain for pure static hosting.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>Military Intelligence Layer</h3>
+        <p>Continuous MIL-SYNC against curated hex databases + callsign prefixes + type knowledge bases. Fighters, bombers, transports, and UAVs get distinct symbology and priority display.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📡</div>
+        <h3>Category Classification</h3>
+        <p>Passenger, commercial, private, helicopter, fighter, bomber, transport, drone/UAV, glider, and high-altitude (>30 km). Filter, search, and group in real time.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌈</div>
+        <h3>Altitude Color Spectrum</h3>
+        <p>Eight-step rainbow encoding (1 500 m bands) plus dedicated pink/cyan for stratospheric contacts. Instant visual altitude awareness across the entire map.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Smooth Dead-Reckoning</h3>
+        <p>Per-aircraft alpha-beta filter + 60 fps constant-velocity prediction. Aircraft move continuously between data syncs instead of teleporting. Latency-compensated positions.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <h3>Bilingual & Offline-Ready</h3>
+        <p>Full English ⇄ فارسی (RTL) interface. Single HTML file. No accounts, no API keys, no telemetry. Runs on a phone over a constrained hotspot.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ANOMALY / T∆R-Q -->
+<section id="anomaly" class="anomaly">
+  <div class="container">
+    <div class="section-label">Research Layer</div>
+    <h2 class="section-title">T∆R-Q — Quantum Anomaly Detection</h2>
+    <p class="section-desc">
+      The data feed itself is treated as a signal. Information-theoretic and physical-layer checks flag ghosts, spoofs, and electromagnetic shadows that consumer trackers never surface.
+    </p>
+    <div class="anomaly-grid">
+      <div class="anomaly-card">
+        <div class="code">§3.1 SNR_blob</div>
+        <h4>Signal-to-Noise of the Blob</h4>
+        <p>Ratio of received byte-amplitude energy to Kalman jitter variance. Structural anomalies in the feed become visible as SNR spikes or collapses.</p>
+      </div>
+      <div class="anomaly-card">
+        <div class="code">§3.2 Δτ Ghost Targets</div>
+        <h4>Stealth / Spoof Hypothesis</h4>
+        <p>Time-of-flight residual against the speed of light over the geodesic. Contacts whose timestamps are physically impossible are flagged as candidate ghosts.</p>
+      </div>
+      <div class="anomaly-card">
+        <div class="code">§4 ShadowDetector</div>
+        <h4>EM Shadow Pattern</h4>
+        <p>Shannon entropy of the recent signal window versus a healthy baseline. Sustained deviation indicates an airframe present but whose transponder signature has been altered.</p>
+      </div>
+      <div class="anomaly-card">
+        <div class="code">Gate M</div>
+        <h4>Military + Emergency Gate</h4>
+        <p>Formal combination of the live military hex set with ICAO emergency squawk 7700. Instant visual priority for the contacts that matter most.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH -->
+<section id="tech">
+  <div class="container">
+    <div class="section-label">Architecture</div>
+    <h2 class="section-title">Built for the real world</h2>
+    <p class="section-desc">
+      Engineered over two years to run on the hardware and networks that actually exist in the field — not a data-center demo.
+    </p>
+    <div class="tech-list">
+      <div class="tech-item"><span class="dot"></span><span>Single self-contained HTML file — no build step</span></div>
+      <div class="tech-item"><span class="dot"></span><span>OpenLayers 10 map + SVG aircraft icons</span></div>
+      <div class="tech-item"><span class="dot"></span><span>WGS84 + EGM2008 geodesic math</span></div>
+      <div class="tech-item"><span class="dot"></span><span>Viewport-aware marker rendering & culling</span></div>
+      <div class="tech-item"><span class="dot"></span><span>Steady-state Kalman (α-β) per contact</span></div>
+      <div class="tech-item"><span class="dot"></span><span>Shannon entropy over innovation noise</span></div>
+      <div class="tech-item"><span class="dot"></span><span>OSM tiles only — no commercial tile keys</span></div>
+      <div class="tech-item"><span class="dot"></span><span>Dark / light map themes via CSS filter</span></div>
+      <div class="tech-item"><span class="dot"></span><span>Optional same-origin /api/feed aggregator</span></div>
+      <div class="tech-item"><span class="dot"></span><span>Secret LADD mode (7-tap gesture)</span></div>
+      <div class="tech-item"><span class="dot"></span><span>Track prediction & selection layer</span></div>
+      <div class="tech-item"><span class="dot"></span><span>Works on mid-range Android over 3G/4G</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section>
+  <div class="container">
+    <div class="cta-banner">
+      <h2>See the sky as it actually is</h2>
+      <p>Open the live demo in any modern browser. No install, no account, no API key. Just the map and the truth.</p>
+      <div class="cta-buttons">
+        <a href="https://cinascorp.github.io/TAR" class="btn btn-primary" target="_blank" rel="noopener">Open Live Demo</a>
+        <a href="https://github.com/cinascorp/TAR" class="btn btn-outline" target="_blank" rel="noopener">Source Code</a>
+        <a href="https://github.com/cinascorp/TAR/blob/main/TAR.pdf" class="btn btn-gold" target="_blank" rel="noopener">Technical Paper (PDF)</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MISSION -->
+<section id="mission">
+  <div class="container">
+    <div class="section-label">Why it exists</div>
+    <h2 class="section-title">Mission</h2>
+    <div class="mission-box">
+      <p>
+        The world’s airspace is already monitored by a dense mesh of ADS-B, MLAT, and satellite receivers. The data exists. The problem is <strong style="color:#fff">access and interpretation</strong>.
+      </p>
+      <p>
+        Commercial trackers deliberately withhold military, governmental, and certain private aircraft. Professional systems require licenses and dedicated hardware. In conflict and crisis zones the people who most need a clear picture of what is flying overhead are the least able to obtain one.
+      </p>
+      <p>
+        T∆R was built so that journalists, civil-defense operators, humanitarian-corridor planners, and ordinary citizens can open a single URL and see the same sky — including the contacts that others choose to hide — on the hardware they already carry.
+      </p>
+      <p style="color:var(--accent);font-weight:600;margin-top:1.25rem">
+        Open internet. Public safety. Citizen empowerment.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <div class="footer-logo">T∆R</div>
+      <div class="footer-links">
+        <a href="https://cinascorp.github.io/TAR" target="_blank" rel="noopener">Live Demo</a>
+        <a href="https://github.com/cinascorp/TAR" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/cinascorp/TAR/blob/main/TAR.apk" target="_blank" rel="noopener">Android APK</a>
+        <a href="https://github.com/cinascorp/TAR/blob/main/TAR.pdf" target="_blank" rel="noopener">Paper (EN)</a>
+        <a href="https://github.com/cinascorp/TAR/blob/main/tar_withpaper_fa.pdf" target="_blank" rel="noopener">Paper (FA)</a>
+        <a href="mailto:cinascorp@gmail.com">Contact</a>
+      </div>
+    </div>
+    <div class="footer-copy">
+      T∆R — Cinascorp Research · FlightRadar24 unofficial feed & MIL-SYNC powered by adsb.lol · Open source
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
